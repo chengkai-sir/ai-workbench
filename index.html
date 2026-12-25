@@ -1210,6 +1210,45 @@ body{background-attachment:scroll}
   .assets-strip.assets-4{grid-template-columns:1fr}
 }
 
+/* ===== 移动端深度体验优化（手势横滑 + 完整交互入口 + 防穿透） ===== */
+html,body{overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.studio,.stage3d{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.win.dragging{transition:none!important}
+.swipe-hint{display:none}
+.hits-scroll,.tblwrap,.side{-webkit-overflow-scrolling:touch}
+@media (max-width:760px){
+  .side{overscroll-behavior-x:contain;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 90%,transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 90%,transparent 100%);padding-right:28px}
+  .side nav .grp>span{display:none}
+  .side nav .grp+.grp{padding-left:10px;border-left:1px solid rgba(255,255,255,.12)}
+  .side nav{gap:10px}
+  main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+  .view.slide-l{animation:slideL .24s cubic-bezier(.2,.8,.2,1) both}
+  .view.slide-r{animation:slideR .24s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes slideL{from{opacity:.35;transform:translateX(26px)}to{opacity:1;transform:none}}
+  @keyframes slideR{from{opacity:.35;transform:translateX(-26px)}to{opacity:1;transform:none}}
+  .btn:active,.asset-card:active,.fitem:active,.dk:active,.kstep-go:active,.side nav a:active{transform:scale(.97);opacity:.86}
+  #v-hits .hits-scroll::before,.tblwrap::before{content:"‹ 左右滑动查看完整数据 ›";display:block;padding:6px 14px;font-size:11px;color:#8e94a3;background:rgba(255,255,255,.025);border-bottom:1px solid rgba(255,255,255,.06);text-align:center}
+  .studio{height:552px}
+  .appi{top:74px;width:44px;height:44px;margin:-22px 0 0 -22px}
+  .stage3d{top:102px;height:348px}
+  .win{height:336px;margin-top:-168px;width:min(540px,88vw);margin-left:calc(min(540px,88vw) / -2)}
+  .win .body{display:flex;flex-direction:column;height:calc(100% - 36px)}
+  .win .list{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 10px;gap:6px}
+  .win .list h4{font-size:17px;margin-bottom:2px}
+  .fitem{padding:7px 10px;font-size:13px}
+  .win .info{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);flex:none}
+  .win .info .info-rows{flex:1;min-width:0}
+  .win .info .row{display:none}
+  .win .info .row:last-child{display:flex;flex-direction:column;gap:1px;padding:0;border:0}
+  .win .info .row:last-child .k{font-size:10.5px;padding:0;color:#8e94a3}
+  .win .info .row:last-child .v.soft{font-size:12px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .win .info .open{padding:7px 12px;font-size:12px;white-space:nowrap;flex:none}
+  .swipe-hint{display:flex;align-items:center;justify-content:center;gap:8px;position:absolute;left:0;right:0;bottom:76px;font-size:11.5px;color:#9da4b4;letter-spacing:.03em;pointer-events:none;font-variant-numeric:tabular-nums}
+  .dock{bottom:14px;gap:6px;padding:8px 10px 9px}
+  .dw-x{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:22px}
+  .drawer{touch-action:pan-y}
+}
+
 </style>
 
 <div class="app">
@@ -1307,6 +1346,7 @@ body{background-attachment:scroll}
           <div id="apps"></div>
           <div class="hand" id="hand"><svg viewBox="0 0 26 34" width="26" height="34"><path d="M2 2 L2 26 L8 20 L12 31 L16 29 L12 18 L21 18 Z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
           <div class="caption" id="caption" hidden><b></b><span></span></div>
+          <div class="swipe-hint" id="swipe-hint" aria-hidden="true"></div>
           <nav class="dock" id="dock" aria-label="日常生产工作流"></nav>
         </div>
       </div>
@@ -1783,10 +1823,10 @@ function openNode(id){
    (ks.length?sec('包含细分环节',`<div style="display:flex;flex-direction:column;gap:8px">${ks.map(k=>`<button class="kidlink" data-node="${k.id}"><span><b>${esc(k.t)}</b><small class="muted" style="margin-left:8px;font-size:12.5px">${esc(k.sub)}</small></span><span class="muted" style="font-size:15px">›</span></button>`).join('')}</div>`):'')+
 
    (n.go?`<div class="actions">${n.go.map(([t,h])=>`<a class="btn sm" href="#${h}">${t}</a>`).join('')}</div>`:'');
-  $('#scrim').classList.add('open');$('#dw-body').scrollTop=0;
+  $('#scrim').classList.add('open');$('#dw-body').scrollTop=0;document.body.style.overflow='hidden';
   setTimeout(()=>$('#dw-x').focus(),50);
 }
-function closeNode(){$('#dw').classList.remove('open');$('#scrim').classList.remove('open')}
+function closeNode(){$('#dw').classList.remove('open');$('#scrim').classList.remove('open');document.body.style.overflow='';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-node]');if(b){openNode(b.dataset.node);return;}
   if(e.target.closest('#dw a[href^="#"]'))closeNode();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNode()});
@@ -1884,13 +1924,23 @@ function buildStage(){
   $('#dock').innerHTML=FLOWW.map((w,i)=>{const [,c]=winStatus(w);return `${i===1?'<span class="dk-sep"></span>':''}<button class="dk ${i===0?'base':'step'}${c?' '+c:''}" data-wi="${i}" style="--dc:${w.dc}" title="${esc(w.name)}"><i class="bd"></i><span class="ti">${SVG[w.ic]}</span><span>${esc(w.name)}</span></button>`}).join('');
   layout(false);
 }
-function layout(withCap=true){
+function layout(withCap=true,dragX=0){
   const studio=$('#studio');if(!studio)return;const W=studio.clientWidth||1000,mob=W<760;
+  const stepX=mob?W*.9:Math.min(380,W*.32);
+  const dragRatio=Math.min(1,Math.abs(dragX)/Math.max(1,stepX));
   document.querySelectorAll('.win').forEach(el=>{const d=+el.dataset.wi-focusI,a=Math.abs(d);
     el.classList.toggle('focus',d===0);
-    const x=d*(mob?W*.84:Math.min(380,W*.32)),z=-a*(mob?120:250),ry=-d*(mob?0:22),s=d===0?1:.92;
+    const x=d*stepX+dragX,z=-a*(mob?110:250),ry=-d*(mob?0:22),s=d===0?(1-dragRatio*.04):.92;
     el.style.transform=`translate3d(${x}px,${a*8}px,${z}px) rotateY(${ry}deg) scale(${s})`;
-    el.style.opacity=a>1||(mob&&a>0)?0:(a?.28:1);el.style.filter=d===0?'none':'brightness(.68) blur(1.2px)';el.style.zIndex=10-a;el.style.pointerEvents=a>1?'none':'auto';});
+    let op=a>1?0:(a?.28:1);
+    if(mob){
+      if(d===0)op=Math.max(.35,1-dragRatio*.55);
+      else if(a===1&&dragX!==0)op=Math.min(.92,.22+dragRatio*.7);
+      else op=0;
+    }
+    el.style.opacity=op;el.style.filter=d===0&&!dragX?'none':'brightness(.72) blur(1px)';
+    if(mob&&a===1&&dragX!==0)el.style.filter='none';
+    el.style.zIndex=10-a;el.style.pointerEvents=a>1?'none':'auto';});
   const w=FLOWW[focusI],work=new Set(w.who);let si=0,ii=0;
   document.querySelectorAll('.appi').forEach(el=>{const k=el.dataset.app;let x,y;
     if(work.has(k)){x=(si++-(work.size-1)/2)*(mob?46:62);y=0;el.classList.add('work');el.classList.remove('idle');}
@@ -1898,6 +1948,7 @@ function layout(withCap=true){
     el.style.transform=`translate(${x}px,${y}px) scale(${work.has(k)?.68:.38})`;});
   document.querySelectorAll('.dk').forEach(el=>el.classList.toggle('sel',+el.dataset.wi===focusI));
   $('#stage-tag').innerHTML=`<b>${focusI?`第 ${focusI} 步 · ${esc(w.name)}`:`底座 · ${esc(w.name)}`}</b>`;
+  const sh=$('#swipe-hint');if(sh)sh.textContent=`‹ 左右滑动切换 · ${focusI+1} / ${FLOWW.length} ›`;
   const cap=$('#caption');cap.querySelector('b').textContent=w.cap[0];cap.querySelector('span').textContent='';
   if(withCap){cap.classList.remove('swap');void cap.offsetWidth;cap.classList.add('swap');}
 }
@@ -1921,16 +1972,100 @@ $('#st-next').addEventListener('click',()=>focusWin(focusI+1));
 $('#st-play').addEventListener('click',play);
 addEventListener('resize',()=>layout(false));
 
+/* 第二层 3D 舞台：手机端原生级跟手左右滑动 + 轻拂切换 */
+(()=>{
+  const st=$('#studio');if(!st)return;
+  let sx=0,sy=0,dx=0,t0=0,mode=0; // mode: 0未定, 1横滑, -1竖滑
+  const setDrag=on=>document.querySelectorAll('.win').forEach(el=>el.classList.toggle('dragging',on));
+  st.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||e.target.closest('.dock,.stage-ctl'))return;
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;t0=Date.now();mode=0;
+  },{passive:true});
+  st.addEventListener('touchmove',e=>{
+    if(mode===-1||e.touches.length!==1)return;
+    const t=e.touches[0],cx=t.clientX-sx,cy=t.clientY-sy;
+    if(mode===0){
+      if(Math.abs(cx)<8&&Math.abs(cy)<8)return;
+      if(Math.abs(cx)>Math.abs(cy)*1.15){mode=1;if(playTimer)play();setDrag(true);}
+      else{mode=-1;return;}
+    }
+    e.preventDefault();
+    dx=cx;
+    layout(false,dx);
+  },{passive:false});
+  const finish=()=>{
+    if(mode!==1){mode=0;return;}
+    setDrag(false);
+    const dt=Date.now()-t0,fast=Math.abs(dx)>22&&dt<260;
+    if(Math.abs(dx)>42||fast)focusWin(focusI+(dx<0?1:-1));
+    else layout(false,0);
+    dx=0;mode=0;
+  };
+  st.addEventListener('touchend',finish,{passive:true});
+  st.addEventListener('touchcancel',finish,{passive:true});
+})();
+
+/* 手机端抽屉：右滑关闭手势 */
+(()=>{
+  const dw=$('#dw');if(!dw)return;
+  let sx=0,sy=0,dx=0,lock=0;
+  dw.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;lock=0;},{passive:true});
+  dw.addEventListener('touchmove',e=>{
+    if(lock===-1||e.touches.length!==1)return;
+    const cx=e.touches[0].clientX-sx,cy=e.touches[0].clientY-sy;
+    if(lock===0){if(Math.abs(cx)<10&&Math.abs(cy)<10)return;lock=cx>10&&cx>Math.abs(cy)*1.3?1:-1;}
+    if(lock===1)dx=cx;
+  },{passive:true});
+  dw.addEventListener('touchend',()=>{if(lock===1&&dx>72)closeNode();lock=0;dx=0;},{passive:true});
+})();
+
 /* ===== 路由 ===== */
 const VIEWS=['harness','hits','account','brain','today','corpus','flow'];
-function route(name){const h=typeof name==='string'?name:(location.hash||'').slice(1);const v=VIEWS.includes(h)?h:'harness';
-  VIEWS.forEach(n=>{$('#v-'+n).hidden=n!==v});
-  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+function route(name,dir=0){const h=typeof name==='string'?name:(location.hash||'').slice(1);const v=VIEWS.includes(h)?h:'harness';
+  VIEWS.forEach(n=>{const el=$('#v-'+n);el.hidden=n!==v;el.classList.remove('slide-l','slide-r');if(n===v&&dir){void el.offsetWidth;el.classList.add(dir>0?'slide-l':'slide-r');}});
+  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v){a.setAttribute('aria-current','page');if(window.innerWidth<=760)a.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);}
 /* 切页不依赖锚点：有些查看器里改不了地址，点链接就直接切 */
-function goto(v){route(v);try{if((location.hash||'').slice(1)!==v)history.replaceState(null,'','#'+v)}catch(_){}}
+function goto(v,dir=0){route(v,dir);try{if((location.hash||'').slice(1)!==v)history.replaceState(null,'','#'+v)}catch(_){}}
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const v=a.getAttribute('href').slice(1);if(!VIEWS.includes(v))return;e.preventDefault();goto(v);});
 addEventListener('hashchange',()=>route());
+
+/* 手机端全局左右滑动切换大页面（对标大厂 App：自动避让 3D 舞台、横向表格、抽屉与 iOS 左边缘返回） */
+(()=>{
+  const main=document.querySelector('main');if(!main)return;
+  let sx=0,sy=0,dx=0,t0=0,lock=0;
+  main.addEventListener('touchstart',e=>{
+    if(window.innerWidth>760||e.touches.length!==1)return;
+    if($('#dw').classList.contains('open'))return;
+    const t=e.touches[0];
+    if(t.clientX<24)return; // 留出 iOS / 微信左边缘滑返回手势
+    if(e.target.closest('#studio,.hits-scroll,.tblwrap,.side,input,textarea,select'))return;
+    sx=t.clientX;sy=t.clientY;dx=0;t0=Date.now();lock=0;
+  },{passive:true});
+  main.addEventListener('touchmove',e=>{
+    if(!t0||lock===-1||e.touches.length!==1)return;
+    const cx=e.touches[0].clientX-sx,cy=e.touches[0].clientY-sy;
+    if(lock===0){
+      if(Math.abs(cx)<12&&Math.abs(cy)<12)return;
+      lock=Math.abs(cx)>Math.abs(cy)*1.35?1:-1;
+    }
+    if(lock===1)dx=cx;
+  },{passive:true});
+  const end=()=>{
+    if(lock===1){
+      const dt=Date.now()-t0,fast=Math.abs(dx)>36&&dt<280;
+      if(Math.abs(dx)>64||fast){
+        const cur=VIEWS.findIndex(v=>!$('#v-'+v).hidden);
+        const dir=dx<0?1:-1;
+        const next=cur+dir;
+        if(next>=0&&next<VIEWS.length)goto(VIEWS[next],dir);
+      }
+    }
+    t0=0;lock=0;dx=0;
+  };
+  main.addEventListener('touchend',end,{passive:true});
+  main.addEventListener('touchcancel',end,{passive:true});
+})();
 
 /* ===== 写作台 ===== */
 let mode='hooks';
